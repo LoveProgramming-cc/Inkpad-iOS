@@ -13,6 +13,9 @@ let paperKinds: [(String, [(String, String)])] = [
 ]
 let boardPaperKinds: [(String, String)] = [("blank", "空白"), ("dots", "点阵纸"), ("ruled", "窄行距"), ("wide", "宽行距"), ("grid", "方格纸")]
 
+/// How many items make a whiteboard large (see Page.large).
+let largeBoard = 512
+
 /// A whiteboard has no edges at all: its items may lie anywhere, at negative coordinates
 /// too, and the canvas shows whatever part is looked at. The size is only nominal; it
 /// gives a new board's first strokes coordinates of a comfortable magnitude.
@@ -168,12 +171,21 @@ final class Page {
         if !board { return Box(0, 0, w, h) }
         var box: Box?
         for it in items { box = union(box, it.bbox) }
+        return boardBox(w: w, h: h, box)
+    }
+
+    /// A whiteboard's content, given the box its items fill (nil: none), padded to a sensible
+    /// size and shape.
+    static func boardBox(w: Double, h: Double, _ box: Box?) -> Box {
         guard let box else { return Box(w / 2 - 400, h / 2 - 300, w / 2 + 400, h / 2 + 300) }
         // Pad, and keep a sensible minimum size and shape.
         let cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2
         let bw = max(box.w + 80, 400), bh = max(box.h + 80, 300)
         return Box(cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2)
     }
+
+    /// A whiteboard big enough for drawing all of it, or packing all of it, to be felt.
+    var large: Bool { board && pdf == nil && items.count >= largeBoard }
 
     /// Whether ink is about to be drawn on dark paper.
     var onDark: Bool { pdf == nil && color.luma < 0.45 }
@@ -531,4 +543,89 @@ func findText(_ page: Page, _ query: String) -> [Box] {
     }
     out += page.items.compactMap { ($0 as? TextItem).flatMap { $0.text.lowercased().contains(q) ? $0.bbox : nil } }
     return out
+}
+
+/// Which parts of a whiteboard are written on, for its navigator: the occupied cells of a grid
+/// in page points (B:board_performance.py BoardOverview). Strokes added at the end of the board
+/// are marked one by one; anything else (erasing, undo, a sync) counts the board again. Looking
+/// at every point of every stroke after each one written held up the pen on a big board.
+final class BoardOverview {
+    private weak var page: Page?
+    private var rev = 0, count = 0, appends = 0, added = 0
+    private var bounds: Box?
+    private(set) var box: Box?
+    /// Where cell (0, 0) begins, and the side of a cell, in page points.
+    private(set) var origin = (0.0, 0.0)
+    private(set) var cell = 1.0
+    private(set) var cells = Set<SIMD2<Int32>>()
+
+    /// Pass on every event of the document.
+    func changed(_ event: DocEvent) {
+        switch event {
+        case .added(let p, let items):
+            if p === page {
+                appends += 1
+                added += items.count
+            }
+        case .dirty(let p, _): if p === page { page = nil }
+        case .pages: page = nil
+        default: break
+        }
+    }
+
+    /// Count the board again from scratch at the next refresh.
+    func reset() { page = nil }
+
+    /// Bring the cells up to date with the page.
+    func refresh(_ p: Page) {
+        // Only appends since last time (each one a change of the page's rev) are taken in as such.
+        let incremental = page === p && p.rev == rev + appends && p.items.count == count + added
+        let items = incremental ? Array(p.items[count...]) : p.items
+        appends = 0
+        added = 0
+        if !incremental {
+            bounds = nil
+            cells.removeAll()
+        } else if items.isEmpty {
+            return
+        }
+        for it in items { bounds = union(bounds, it.bbox) }
+        let b = Page.boardBox(w: p.w, h: p.h, bounds)
+        box = b
+        let target = max(b.w / 64, b.h / 44, 1e-6)
+        if !incremental {
+            origin = (b.x0, b.y0)
+            cell = target
+        } else if target >= cell * 2 {
+            // The board has grown: coarser cells, each the union of a square of the old ones.
+            let factor = Int32(pow(2, floor(log2(target / cell))))
+            cells = Set(cells.map { SIMD2(floorDiv($0.x, factor), floorDiv($0.y, factor)) })
+            cell *= Double(factor)
+        }
+        for it in items { mark(it) }
+        page = p
+        rev = p.rev
+        count = p.items.count
+    }
+
+    private func floorDiv(_ a: Int32, _ b: Int32) -> Int32 { a >= 0 ? a / b : -((-a + b - 1) / b) }
+
+    private func at(_ v: Double, _ o: Double) -> Int32 { Int32(clamping: Int(floor((v - o) / cell))) }
+
+    private func mark(_ it: Item) {
+        let bb = it.bbox
+        let left = at(bb.x0, origin.0), right = at(bb.x1, origin.0)
+        let top = at(bb.y0, origin.1), bottom = at(bb.y1, origin.1)
+        if left == right && top == bottom {
+            cells.insert(SIMD2(left, top))
+        } else if it.kind == "i" || it.kind == "t" {
+            for x in left...right { for y in top...bottom { cells.insert(SIMD2(x, y)) } }
+        } else {
+            let line = it.polyline()
+            guard !line.isEmpty else { return }
+            for q in line.count > 1 ? Geom.densify(line, cell * 0.45) : line {
+                cells.insert(SIMD2(at(q.x, origin.0), at(q.y, origin.1)))
+            }
+        }
+    }
 }

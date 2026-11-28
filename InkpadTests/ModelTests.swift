@@ -211,4 +211,84 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(board.pages[0].box.w, 800)
         XCTAssertFalse(board.cover().isEmpty)
     }
+
+    private func bigBoard(_ n: Int) -> Document {
+        let doc = Document(template: PageTemplate(paper: "dots", board: true))
+        let ink = (0..<n).map { k -> Item in
+            let x = Double(k % 80) * 24, y = Double(k / 80) * 18
+            return Stroke("fountain", RGB(0.2, 0.3, 0.4), 2, (0..<18).map { i in Pt(x: x + Double(i) * 0.8, y: y + Double(i % 4), p: 0.3 + Double(i % 7) * 0.07) })
+        }
+        doc.addItems(doc.pages[0], ink)
+        return doc
+    }
+
+    /// A page as written without anything kept from before, read back.
+    private func fresh(_ page: Page) -> [String: Any] {
+        let ctx = SaveCtx()
+        let items = page.items.map { it -> [String: Any] in
+            var d = it.toJSON(ctx)
+            d["id"] = it.id
+            return d
+        }
+        return ["items": items, "gone": page.gone.sorted()]
+    }
+
+    private func written(_ doc: Document, _ page: Page) throws -> NSDictionary {
+        let data = doc.snapshot().pages.first { $0.0 == page.id }!.1
+        return try JSONSerialization.jsonObject(with: data) as! NSDictionary
+    }
+
+    /// A big board's strokes are packed once and kept, but never kept past a change.
+    func testSavedStrokesAreWrittenAgainWhenTheyChange() throws {
+        let doc = bigBoard(600)
+        let page = doc.pages[0]
+        XCTAssertEqual(try written(doc, page), fresh(page) as NSDictionary)
+        let tape = Stroke("tape", RGB(0.9, 0.8, 0.1), 12, [Pt(x: 0, y: 0, p: 0.5), Pt(x: 40, y: 0, p: 0.5)])
+        doc.addItems(page, [tape])
+        _ = doc.snapshot()
+        tape.open = true
+        page.rev += 1
+        let s = page.items[3] as! Stroke
+        s.color = RGB(1, 0, 0)
+        s.pts.append(Pt(x: 500, y: 500, p: 0.5))
+        s.updateBBox()
+        doc.removeItems(page, [page.items[7]])
+        XCTAssertEqual(try written(doc, page), fresh(page) as NSDictionary)
+        // Read back, the strokes keep what the file says of them.
+        let url = dir.appendingPathComponent("board.inkpad")
+        try doc.save(to: url)
+        let back = try Document.load(url)
+        XCTAssertEqual(try written(back, back.pages[0]), fresh(back.pages[0]) as NSDictionary)
+    }
+
+    /// A big board's cover is drawn when the file is written, not when the snapshot is taken.
+    func testABigBoardsCoverIsDrawnWhenTheFileIsWritten() {
+        let doc = bigBoard(600)
+        let snap = doc.snapshot()
+        XCTAssertFalse(snap.cover.isEmpty)
+        XCTAssertNotNil(UIImage(data: snap.cover))
+    }
+
+    /// The navigator takes in strokes as they are added, and counts the board again after erasing.
+    func testTheOverviewFollowsAppendsAndRecountsTheRest() {
+        let doc = bigBoard(600)
+        let page = doc.pages[0]
+        let kept = BoardOverview()
+        _ = doc.listen { kept.changed($0) }
+        kept.refresh(page)
+        for k in 1...30 {
+            let x = Double(k) * 300
+            doc.addItems(page, [Stroke("ball", RGB(0, 0, 0), 2, [Pt(x: x, y: x, p: 0.5), Pt(x: x + 50, y: x + 9, p: 0.5)])])
+            kept.refresh(page)
+            let full = BoardOverview()
+            full.refresh(page)
+            XCTAssertTrue(kept.cell >= full.cell / 2 && kept.cell <= full.cell * 2)
+        }
+        doc.removeItems(page, Array(page.items.dropFirst(600)))
+        kept.refresh(page)
+        let full = BoardOverview()
+        full.refresh(page)
+        XCTAssertEqual(kept.cells, full.cells)
+        XCTAssertEqual(kept.cell, full.cell)
+    }
 }

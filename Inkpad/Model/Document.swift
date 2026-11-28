@@ -24,9 +24,12 @@ struct Snapshot {
     let pages: [(String, Data)]
     let pdfs: [Data]
     let images: [Data]
-    let cover: Data
+    /// Drawn when asked for, on the thread that writes the file (see Document.coverMaker).
+    let makeCover: () -> Data
     let rev: Int
     let id: String
+
+    var cover: Data { makeCover() }
 }
 
 /// Held while a notebook file is compared with what is expected to be there and then replaced:
@@ -57,6 +60,7 @@ final class Document {
     private(set) var redoStack: [Action] = []
     var listeners: [UUID: (DocEvent) -> Void] = [:]
     private var coverCache: Data?
+    private var coverGen = 0   // counts the times coverCache was dropped
     var id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()   // stable across renames and moves; what sync tracks
     var gonePages = Set<String>()         // ids of pages removed from the document
     var coverSpec: (String, RGB)?         // (style, colour) of a designed cover; nil shows the first page
@@ -100,8 +104,8 @@ final class Document {
 
     func emit(_ event: DocEvent) {
         switch event {
-        case .pages: coverCache = nil
-        case .added(let page, _), .dirty(let page, _): if page === pages.first { coverCache = nil }
+        case .pages: dropCover()
+        case .added(let page, _), .dirty(let page, _): if page === pages.first { dropCover() }
         default: break
         }
         for fn in Array(listeners.values) { fn(event) }
@@ -262,6 +266,32 @@ final class Document {
         touch()
     }
 
+    private func dropCover() {
+        coverCache = nil
+        coverGen += 1
+    }
+
+    /// The cover, or how to draw it on the thread that writes the file. Drawing every stroke of
+    /// a big whiteboard takes a good part of a second, and autosave must not stop the pen for
+    /// it: such a board is drawn from the snap of its page taken now, when the file is written.
+    private func coverMaker() -> () -> Data {
+        if let coverCache { return { coverCache } }
+        guard coverSpec == nil, let page = pages.first, page.large else {
+            let png = cover()
+            return { png }
+        }
+        let snap = page.snap, gen = coverGen
+        return { [weak self] in
+            let png = pageImage(snap, scale: 0, size: (300, 400)).pngData() ?? Data()
+            // Kept for the next save, unless the board has changed meanwhile.
+            DispatchQueue.main.async {
+                guard let self, self.coverGen == gen else { return }
+                self.coverCache = png
+            }
+            return png
+        }
+    }
+
     func cover() -> Data {
         if let coverCache { return coverCache }
         var png: Data?
@@ -314,14 +344,18 @@ final class Document {
             list.append(d)
             let hasImage = page.items.contains { $0.kind == "i" }
             if page.blob == nil || page.blob!.rev != page.rev || hasImage {
-                let items = page.items.map { it -> [String: Any] in
-                    var data = it.toJSON(ctx)
-                    data["id"] = it.id
-                    return data
+                // Each item as it was written last time, unless it has changed since (a stroke
+                // keeps its text; see Stroke.savedJSON).
+                var data = Data("{\"items\":[".utf8)
+                for (n, it) in page.items.enumerated() {
+                    if n > 0 { data.append(UInt8(ascii: ",")) }
+                    data.append((it as? Stroke)?.savedJSON(ctx) ?? itemData(it, ctx))
                 }
                 // Tombstones are only needed until every device has seen the removal; cap them.
                 let gone = Array(page.gone.sorted().suffix(goneLimit))
-                let data = (try? JSONSerialization.data(withJSONObject: ["items": items, "gone": gone])) ?? Data("{}".utf8)
+                data.append(Data("],\"gone\":".utf8))
+                data.append((try? JSONSerialization.data(withJSONObject: gone)) ?? Data("[]".utf8))
+                data.append(UInt8(ascii: "}"))
                 page.blob = (page.rev, data)
             }
             blobs.append((page.id, page.blob!.data))
@@ -332,7 +366,7 @@ final class Document {
         if orderMT != 0 { meta["order_mt"] = orderMT }
         let json = (try? JSONSerialization.data(withJSONObject: meta)) ?? Data()
         return Snapshot(json: json, pages: blobs, pdfs: pdfs.map(\.data), images: ctx.images.map(\.data),
-                        cover: cover(), rev: rev, id: id)
+                        makeCover: coverMaker(), rev: rev, id: id)
     }
 
     /// Write the file and return its fileSign(). With `expect`, the sign the file had when it
@@ -423,9 +457,13 @@ final class Document {
                let c = try JSONSerialization.jsonObject(with: z.read("pages/\(page.id).json")) as? [String: Any] {
                 content = c
             }
+            let bigBoard = page.board && page.pdf == nil && (content["items"] as? [Any])?.count ?? 0 >= largeBoard
             for any in content["items"] as? [Any] ?? [] {
                 guard let data = any as? [String: Any], let item = itemFromJSON(data, images) else { continue }
                 if let id = data["id"] as? String { item.id = id }
+                // A big board's strokes keep what the file says of them, so that saving does
+                // not pack them all again.
+                if bigBoard { (item as? Stroke)?.keepSaved(data) }
                 page.items.append(item)
             }
             page.gone = Set(content["gone"] as? [String] ?? [])
@@ -595,3 +633,4 @@ func exportPDF(_ doc: Document, to url: URL, pages: [Int]? = nil, paper: Bool = 
         }
     }
 }
+

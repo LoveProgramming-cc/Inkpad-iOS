@@ -131,15 +131,33 @@ let hlAlpha = 0.4
 
 final class Stroke: Item {
     let kind = "s"
-    var id = newID()
-    var tool: String      // 'ball' | 'fountain' | 'brush' | 'hl' | 'tape'
-    var open = false      // a tape that has been lifted: it shows what it covers
-    var color: RGB
-    var width: Double
-    var sens: Double      // pressure sensitivity, 1.0 is the default response
-    var dash: Int         // 0 solid, 1 dashed, 2 dotted
-    var pts: [Pt]
+    var id = newID() { didSet { saved = nil } }
+    var tool: String { didSet { saved = nil } }      // 'ball' | 'fountain' | 'brush' | 'hl' | 'tape'
+    var open = false { didSet { saved = nil } }      // a tape that has been lifted: it shows what it covers
+    var color: RGB { didSet { saved = nil } }
+    var width: Double { didSet { saved = nil } }
+    var sens: Double { didSet { saved = nil } }      // pressure sensitivity, 1.0 is the default response
+    var dash: Int { didSet { saved = nil } }         // 0 solid, 1 dashed, 2 dotted
+    var pts: [Pt] { didSet { saved = nil } }
     private(set) var bbox = Box(0, 0, 0, 0)
+    /// What this stroke was last written as (id included), until anything saved of it changes.
+    /// A big whiteboard has thousands of strokes, and packing every one again at every
+    /// autosave held up the pen.
+    private var saved: Data?
+
+    /// The stroke as written into its page's file.
+    func savedJSON(_ ctx: SaveCtx) -> Data {
+        if let saved { return saved }
+        let data = itemData(self, ctx)
+        saved = data
+        return data
+    }
+
+    /// Keep what the file says of this stroke as its saved form (it was just read from there).
+    func keepSaved(_ d: [String: Any]) {
+        guard d["id"] as? String == id else { return }
+        saved = try? JSONSerialization.data(withJSONObject: d)
+    }
 
     init(_ tool: String, _ color: RGB, _ width: Double, _ pts: [Pt] = [], sens: Double = 1.0, dash: Int = 0) {
         self.tool = tool; self.color = color; self.width = width; self.pts = pts; self.sens = sens; self.dash = dash
@@ -543,6 +561,13 @@ final class ImageItem: Item {
         guard images.indices.contains(n) else { return nil }
         return ImageItem(r[0], r[1], r[2], r[3], images[n])
     }
+}
+
+/// An item as written into its page's file, id included.
+func itemData(_ it: Item, _ ctx: SaveCtx) -> Data {
+    var d = it.toJSON(ctx)
+    d["id"] = it.id
+    return (try? JSONSerialization.data(withJSONObject: d)) ?? Data("{}".utf8)
 }
 
 final class SaveCtx {

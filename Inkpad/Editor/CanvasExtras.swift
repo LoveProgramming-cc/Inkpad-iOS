@@ -122,37 +122,14 @@ final class MinimapView: UIView {
 
     final class MapView: UIView {
         weak var canvas: CanvasView?
-        var cells = Set<SIMD2<Int32>>()   // occupied grid cells of the board's content
-        var cell = 1.0                    // their size in page points
-        var box: Box?                     // the page area the cells cover
+        let overview = BoardOverview()   // which parts of the board are written on
         private var fit: (Double, Double, Double, Double, Double)?   // region x0, y0, scale, offset x, y of the last frame
 
-        /// Work out which parts of the board are written on. The map does not draw the ink
-        /// itself, which would be illegible at this size: it marks the occupied areas with
-        /// small blocks.
+        /// Bring the map up to date with the board. The map does not draw the ink itself, which
+        /// would be illegible at this size: it marks the occupied areas with small blocks.
         func render() {
             guard let canvas, canvas.doc.pages.indices.contains(canvas.boardAt) else { return }
-            let page = canvas.doc.pages[canvas.boardAt]
-            let b = page.box
-            box = b
-            let size = max(b.w / 64, b.h / 44, 1e-6)
-            var found = Set<SIMD2<Int32>>()
-            for it in page.items {
-                if it.kind == "i" || it.kind == "t" {
-                    let bb = it.bbox
-                    for cx in Int32((bb.x0 - b.x0) / size)...Int32((bb.x1 - b.x0) / size) {
-                        for cy in Int32((bb.y0 - b.y0) / size)...Int32((bb.y1 - b.y0) / size) { found.insert(SIMD2(cx, cy)) }
-                    }
-                } else {
-                    let line = it.polyline()
-                    guard !line.isEmpty else { continue }
-                    for p in line.count > 1 ? Geom.densify(line, size * 0.45) : line {
-                        found.insert(SIMD2(Int32((p.x - b.x0) / size), Int32((p.y - b.y0) / size)))
-                    }
-                }
-            }
-            cell = size
-            cells = found
+            overview.refresh(canvas.doc.pages[canvas.boardAt])
             setNeedsDisplay()
         }
 
@@ -160,6 +137,7 @@ final class MinimapView: UIView {
             guard let g = UIGraphicsGetCurrentContext(), let canvas, let view = canvas.viewBox() else { return }
             let w = Double(bounds.width), h = Double(bounds.height)
             // The map covers the content and wherever the view currently is.
+            let box = overview.box, cell = overview.cell, cells = overview.cells
             var r = box.map { $0.union(view) } ?? view
             r = r.padded(0.04 * max(r.w, r.h))
             let s = min(w / r.w, h / r.h)
@@ -168,8 +146,9 @@ final class MinimapView: UIView {
             if let box, !cells.isEmpty {
                 g.setFillColor(UIColor.label.withAlphaComponent(0.55).cgColor)
                 let side = max(cell * s + 0.6, 2.0)   // a little overlap, so neighbours read as one block
+                let (bx, by) = overview.origin
                 for c in cells {
-                    g.fill(CGRect(x: ox + (box.x0 + Double(c.x) * cell - r.x0) * s, y: oy + (box.y0 + Double(c.y) * cell - r.y0) * s, width: side, height: side))
+                    g.fill(CGRect(x: ox + (bx + Double(c.x) * cell - r.x0) * s, y: oy + (by + Double(c.y) * cell - r.y0) * s, width: side, height: side))
                 }
             }
             let seen = CGRect(x: ox + (view.x0 - r.x0) * s, y: oy + (view.y0 - r.y0) * s, width: view.w * s, height: view.h * s)
@@ -249,8 +228,10 @@ final class MinimapView: UIView {
         map.setNeedsDisplay()
     }
 
-    /// The board was drawn on: update the picture shortly, not on every stroke point.
-    func contentChanged() {
+    /// The board was drawn on: update the picture shortly, not on every stroke point. Without
+    /// an event (another document, a new layout) the board is counted again from scratch.
+    func contentChanged(_ event: DocEvent? = nil) {
+        if let event { map.overview.changed(event) } else { map.overview.reset() }
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
             self?.timer = nil

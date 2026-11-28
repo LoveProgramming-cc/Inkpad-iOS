@@ -857,7 +857,7 @@ final class CanvasView: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegat
     // MARK: document events
 
     private func docEvent(_ event: DocEvent) {
-        if isBoard { minimap.contentChanged() }
+        if isBoard { minimap.contentChanged(event) }
         switch event {
         case .added(let page, let items):
             paintAdded(page, items)
