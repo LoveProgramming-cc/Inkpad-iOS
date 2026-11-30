@@ -846,7 +846,8 @@ final class PaintView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionD
         case "select":
             let pts = path
             path = []
-            let still = dragStart.map { hypot(x - $0[0], y - $0[1]) < 4 / zoom } ?? false
+            // A lasso may well end where it began: only a pen that never left the spot has tapped.
+            let still = dragStart.map { d in (pts + [[x, y]]).allSatisfy { hypot($0[0] - d[0], $0[1] - d[1]) < 4 / zoom } } ?? false
             if ui.selectMode == "thing" { thing(x, y) }
             else if ui.selectMode == "wand" { wand(x, y) }
             else if still { ui.selection = nil }
