@@ -26,7 +26,7 @@ enum Lucide {
     static var folderGlyphNames: [String] { tables.glyphs.keys.sorted() }
 
     /// Elements are path strings, ["rect", x, y, w, h, r] or ["circle", x, y, r].
-    private static func build(_ elements: [Any]) -> Path {
+    static func build(_ elements: [Any]) -> Path {
         var p = Path()
         for el in elements {
             if let d = el as? String {

@@ -38,6 +38,10 @@ struct RootView: View {
                 EditorView(session: session)
                     .id(session.id)
                     .transition(.opacity)
+            } else if let paint = app.paint {
+                PaintScreen(session: paint)
+                    .id(paint.id)
+                    .transition(.opacity)
             } else {
                 LibraryView()
                     .transition(.opacity)
@@ -60,7 +64,7 @@ struct RootView: View {
                 .transition(.scale(scale: 0.95).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.15), value: app.session?.id)
+        .animation(.easeOut(duration: 0.15), value: app.session?.id ?? app.paint?.id)
         .animation(.easeOut(duration: 0.16), value: app.dialog?.id)
         .overlay(alignment: .bottom) {
             if let toast = app.toast {

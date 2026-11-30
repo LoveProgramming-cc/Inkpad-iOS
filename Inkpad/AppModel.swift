@@ -186,6 +186,8 @@ final class AppModel: ObservableObject {
     private let auth = GoogleAuth()
 
     @Published var session: EditorSession?
+    /// A painting open instead (see Paint/); never both at once.
+    @Published var paint: PaintSession?
     @Published var libraryTick = 0
     @Published var toast: String?
     @Published var libraryAction: String?      // "new-notebook" or "new-board", for the library to carry out
@@ -228,7 +230,7 @@ final class AppModel: ObservableObject {
         // Every ten minutes while the library is showing, as the desktop does.
         Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.session == nil, UIApplication.shared.applicationState == .active else { return }
+                guard let self, self.session == nil, self.paint == nil, UIApplication.shared.applicationState == .active else { return }
                 self.sync(quiet: true)
             }
         }
@@ -275,6 +277,10 @@ final class AppModel: ObservableObject {
     // MARK: notebooks
 
     func open(_ url: URL) {
+        if PaintDocument.isPaint(url) {
+            openPaint(url)
+            return
+        }
         do {
             let s = try EditorSession(url: url)
             s.onError = { [weak self] in self?.show($0) }
@@ -297,6 +303,23 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func openPaint(_ url: URL) {
+        do {
+            let s = try PaintSession(url: url, app: self)
+            s.onEdit = { [weak self] in self?.syncAfterEdit() }
+            paint = s
+            syncOpen()
+            watchOpen()
+            let rel = store.rel(url)
+            if !rel.hasPrefix(".") {
+                tools.p.recent = Array(([rel] + tools.p.recent.filter { $0 != rel }).prefix(8))
+                Shortcuts.refresh(recent: recentPaths())
+            }
+        } catch {
+            alert = tr("无法打开绘画") + "\n" + error.localizedDescription
+        }
+    }
+
     /// The notebooks opened last that are still where they were.
     func recentPaths() -> [String] {
         tools.p.recent.filter { FileManager.default.fileExists(atPath: store.root.appendingPathComponent($0).path) }
@@ -309,11 +332,11 @@ final class AppModel: ObservableObject {
         if action.hasPrefix("open:") {
             let url = store.root.appendingPathComponent(String(action.dropFirst(5)))
             guard FileManager.default.fileExists(atPath: url.path) else { return }
-            if session?.url.standardizedFileURL == url.standardizedFileURL { return }
-            if session != nil { closeEditor() }
+            if session?.url.standardizedFileURL == url.standardizedFileURL || paint?.url.standardizedFileURL == url.standardizedFileURL { return }
+            if session != nil || paint != nil { closeEditor() }
             open(url)
         } else {
-            if session != nil { closeEditor() }
+            if session != nil || paint != nil { closeEditor() }
             libraryAction = action   // the library asks for the paper, as its New button does
         }
     }
@@ -321,6 +344,8 @@ final class AppModel: ObservableObject {
     func closeEditor() {
         session?.close()
         session = nil
+        paint?.close()
+        paint = nil
         refreshLibrary()
         sync(quiet: true)
     }
@@ -349,6 +374,8 @@ final class AppModel: ObservableObject {
     }
 
     private func closeIfOpen() {
+        paint?.close()
+        paint = nil
         if session != nil {
             session?.close()
             session = nil
@@ -392,7 +419,7 @@ final class AppModel: ObservableObject {
             syncNext = (quiet && (syncNext?.quiet ?? true), only && (syncNext?.only ?? true))
             return
         }
-        let only = only && session != nil
+        let only = only && (session != nil || paint != nil)
         let began = Date()
         syncing = true
         syncFraction = 0
@@ -400,7 +427,8 @@ final class AppModel: ObservableObject {
         syncError = nil
         let root = store.root
         if let session, session.canvas.op == nil { session.save(wait: true) }
-        let which = only ? session.map { [$0.url] } : nil
+        if let paint, !paint.busy { paint.save(wait: true) }
+        let which = only ? (session?.url ?? paint?.url).map { [$0] } : nil
         // Thorough when the user asks for a sync, and once when the app has started; quick
         // otherwise (the sync decides for itself when it is time to look again).
         let thorough: Bool? = !quiet || !syncChecked ? true : nil
@@ -455,7 +483,7 @@ final class AppModel: ObservableObject {
     // what other devices wrote. Only that notebook is touched, so this costs a few requests.
 
     func syncOpen() {
-        if session != nil, GoogleAccount.connected { sync(quiet: true, only: true) }
+        if session != nil || paint != nil, GoogleAccount.connected { sync(quiet: true, only: true) }
     }
 
     /// Sync the open notebook once the pen has rested: after the autosave, and not sooner after
@@ -466,7 +494,13 @@ final class AppModel: ObservableObject {
         let wait = max(5, openSynced.addingTimeInterval(4 * openTook).timeIntervalSinceNow)
         editTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, let session = self.session else { return }
+                guard let self else { return }
+                if let paint = self.paint {
+                    self.editTimer = nil
+                    if paint.busy || self.syncing { self.syncAfterEdit() } else { self.syncOpen() }
+                    return
+                }
+                guard let session = self.session else { return }
                 self.editTimer = nil
                 if session.canvas.op != nil || self.syncing { self.syncAfterEdit() } else { self.syncOpen() }
             }
@@ -478,11 +512,11 @@ final class AppModel: ObservableObject {
     func watchOpen() {
         watchTimer?.invalidate()
         watchTimer = nil
-        guard session != nil else { return }
+        guard session != nil || paint != nil else { return }
         let every = min(300, max(5, tools.p.syncEvery))
         watchTimer = Timer.scheduledTimer(withTimeInterval: every, repeats: true) { [weak self] timer in
             Task { @MainActor [weak self] in
-                guard let self, self.session != nil else {
+                guard let self, self.session != nil || self.paint != nil else {
                     timer.invalidate()
                     return
                 }
@@ -493,6 +527,7 @@ final class AppModel: ObservableObject {
 
     /// After a sync the open notebook may have been replaced, merged, moved or deleted.
     private func followOpenNotebook(announce: Bool = true) {
+        followOpenPaint(announce)
         guard let session else { return }
         if session.canvas.op != nil {
             // In the middle of a stroke; look again in a moment.
@@ -526,6 +561,38 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The same for an open painting.
+    private func followOpenPaint(_ announce: Bool) {
+        guard let s = paint else { return }
+        if s.busy {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.followOpenPaint(announce) }
+            return
+        }
+        if !FileManager.default.fileExists(atPath: s.url.path) {
+            let id = s.doc.id
+            if let new = LibrarySync.scan(store.root).0.values.first(where: { (try? Notebook.id(of: $0)) == id }) {
+                s.moved(to: new, sameContent: false)
+            } else {
+                if s.doc.modified, let trashed = LibrarySync.scan(store.trashDir).0.values.first(where: { (try? Notebook.id(of: $0)) == id }) {
+                    s.moved(to: trashed)
+                    s.save(wait: true)
+                }
+                s.discard()
+                paint = nil
+                show(tr("已删除"))
+                return
+            }
+        }
+        if s.changedOnDisk {
+            do {
+                try s.absorb()
+                if announce { show(tr("这幅画已在其他设备上更改，已重新载入")) }
+            } catch {
+                alert = tr("无法打开绘画") + "\n" + error.localizedDescription
+            }
+        }
+    }
+
     /// Run a job that talks to Drive while nothing else may sync (the storage manager's).
     func withDrive<T>(_ job: @escaping (GoogleDrive, @escaping (Double, String) -> Void) async throws -> T) async throws -> T {
         guard !syncing else { throw DriveError(tr("正在同步，请等同步结束后再试")) }
@@ -549,11 +616,13 @@ final class AppModel: ObservableObject {
         switch phase {
         case .background:
             session?.save(wait: true)
+            paint?.save(wait: true)
             sync(quiet: true)
         case .active:
             if connected, !syncing, Date().timeIntervalSince(lastSync ?? .distantPast) > 120 { sync(quiet: true) }
         default:
             session?.save()
+            paint?.save()
         }
     }
 }

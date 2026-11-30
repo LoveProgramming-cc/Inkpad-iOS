@@ -23,8 +23,8 @@ enum L10n {
 
     static let table: [String: String] = {
         switch lang {
-        case "ja": return load("ja").merging(extraJA) { a, _ in a }
-        case "en": return load("en").merging(extraEN) { a, _ in a }
+        case "ja": return load("ja").merging(extraJA) { a, _ in a }.merging(PaintText.ja) { a, _ in a }
+        case "en": return load("en").merging(extraEN) { a, _ in a }.merging(PaintText.en) { a, _ in a }
         default: return [:]
         }
     }()

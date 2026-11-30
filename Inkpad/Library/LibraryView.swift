@@ -536,6 +536,7 @@ struct LibraryView: View {
                             MenuList(items: [
                                 MenuItem(tr("笔记本"), "cover") { newNotebook() },
                                 MenuItem(tr("白板"), "board") { newBoard() },
+                                MenuItem(tr("绘画版"), "brush") { newPainting() },
                                 MenuItem(tr("导入 PDF 或 Goodnotes…"), "share") { pick(.files) },
                                 MenuItem(tr("导入整个文件夹…"), "documents") { pick(.folder) },
                                 MenuItem(tr("导入存档（.zip）…"), "restore") { pick(.archive) },
@@ -1004,6 +1005,18 @@ struct LibraryView: View {
         app.present(PaperDialog(heading: tr("新建白板"), action: tr("创建白板"), start: PageTemplate(paper: "dots", board: true), board: true, withName: true) { template, name, _ in
             create { try store.newNotebook(here, template, name: name) }
         })
+    }
+
+    private func newPainting() {
+        let here = current
+        app.present(NewPaintDialog { spec in
+            create {
+                let name = spec.title.replacingOccurrences(of: "/", with: "-")
+                let url = Store.unique(here, name.isEmpty ? tr("未命名绘画") : name, notebookExt)
+                try PaintDocument.create(spec.w, spec.h, bg: spec.bg, paper: spec.paper, transparent: spec.transparent).save(to: url)
+                return url
+            }
+        }, width: 580, height: 640)
     }
 
     private func enter(_ entry: Entry) {

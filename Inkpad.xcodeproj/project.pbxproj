@@ -7,6 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D1258B56E6A54A9F57F4F098 /* PaintDialogs.swift */ = {isa = PBXBuildFile; fileRef = B2904F29976734A25B7C63C4 /* PaintDialogs.swift */; }; /* inkpaint-marker */
+		60A0D8DBC03E7AE33A7285D7 /* PaintExport.swift */ = {isa = PBXBuildFile; fileRef = 328305F1DF8428A9B646FACA /* PaintExport.swift */; }; /* inkpaint-marker */
+		8444AEA3AD1891B4AE549D7D /* PaintIcons.swift */ = {isa = PBXBuildFile; fileRef = B88BCBA3EBF5CB7469ED5667 /* PaintIcons.swift */; }; /* inkpaint-marker */
+		4F65CBD8E8694E8627C50DED /* PaintModel.swift */ = {isa = PBXBuildFile; fileRef = BAE8B644B3A073C8FD2853A0 /* PaintModel.swift */; }; /* inkpaint-marker */
+		0526DF90EF2E52640E6A27E7 /* PaintPanels.swift */ = {isa = PBXBuildFile; fileRef = FC0137675782C5E8B50C9D35 /* PaintPanels.swift */; }; /* inkpaint-marker */
+		1138FB719C3C1CF12B580A62 /* PaintScreen.swift */ = {isa = PBXBuildFile; fileRef = B11D4F1CFD473D330D81A991 /* PaintScreen.swift */; }; /* inkpaint-marker */
+		A2AA05F56D7BBB3D542D7740 /* PaintText.swift */ = {isa = PBXBuildFile; fileRef = 2009B925E3AA8080B9C34B81 /* PaintText.swift */; }; /* inkpaint-marker */
+		6D6CFD3BC2F386883D012B75 /* PaintView.swift */ = {isa = PBXBuildFile; fileRef = ED8198C8EECB9720B47563BD /* PaintView.swift */; }; /* inkpaint-marker */
+		5CD02CECA80CCAE162B589BA /* Brush.swift */ = {isa = PBXBuildFile; fileRef = 7BFEC922E945D1F56D7C1F12 /* Brush.swift */; }; /* inkpaint-marker */
+		89D631C9E29CE3B65960D7D0 /* Fill.swift */ = {isa = PBXBuildFile; fileRef = 3A5640C66E62F2DD24B1C3D8 /* Fill.swift */; }; /* inkpaint-marker */
+		FB91C9F9A9802787D47F4673 /* Filters.swift */ = {isa = PBXBuildFile; fileRef = 36C2A49FFE6CB8F483C7F440 /* Filters.swift */; }; /* inkpaint-marker */
+		1BE0D0A51E2D0606918DB463 /* Guides.swift */ = {isa = PBXBuildFile; fileRef = A6F47EAA39FC2F5D5E082082 /* Guides.swift */; }; /* inkpaint-marker */
+		736923D333F51DE66E2EE751 /* PaintDocument.swift */ = {isa = PBXBuildFile; fileRef = 02D2AD3F4BFBE0EA79D1816F /* PaintDocument.swift */; }; /* inkpaint-marker */
+		A4E164CA750813A85A62038E /* PaintSelection.swift */ = {isa = PBXBuildFile; fileRef = CA5B00CABCA3DBA0B3ED18EB /* PaintSelection.swift */; }; /* inkpaint-marker */
+		1C2194D7ABE1A397556D0038 /* Painter.swift */ = {isa = PBXBuildFile; fileRef = 169E1676F7775846EF0EC153 /* Painter.swift */; }; /* inkpaint-marker */
+		4A2EA3555FA24CD55865CA0B /* Png.swift */ = {isa = PBXBuildFile; fileRef = EDB1EB3274FF8B5C48E3CD5D /* Png.swift */; }; /* inkpaint-marker */
+		31156725EE125B8A9F012D30 /* Psd.swift */ = {isa = PBXBuildFile; fileRef = 1C2796FF27C853DF05D8F5EE /* Psd.swift */; }; /* inkpaint-marker */
+		A7F751BE830BCC4ABB80156F /* Raster.swift */ = {isa = PBXBuildFile; fileRef = 18B6C145E4B1B9F5A3AF58C7 /* Raster.swift */; }; /* inkpaint-marker */
+		582880C15E61CE74E9AACDE1 /* Symmetry.swift */ = {isa = PBXBuildFile; fileRef = 76081D667F058E665CB992D9 /* Symmetry.swift */; }; /* inkpaint-marker */
+		6A9B61B2F5289DCCD21BEE93 /* Transform.swift */ = {isa = PBXBuildFile; fileRef = 1DDBCFC3E10BE1836548D972 /* Transform.swift */; }; /* inkpaint-marker */
 		55679106B4DCDC93F38CE1F0 /* AppModel.swift */ = {isa = PBXBuildFile; fileRef = EDF4C5E38CD3D826D35317B3 /* AppModel.swift */; };
 		456373B8D445BD1D3D43BFCF /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = CD9A2E51D15422A50F7122BF /* Assets.xcassets */; };
 		CFB686AA3AE3645185C1CA79 /* Demo.swift */ = {isa = PBXBuildFile; fileRef = 58518371A516F97984B06B60 /* Demo.swift */; };
@@ -64,6 +84,26 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		B2904F29976734A25B7C63C4 /* PaintDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintDialogs.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		328305F1DF8428A9B646FACA /* PaintExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintExport.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		B88BCBA3EBF5CB7469ED5667 /* PaintIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintIcons.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		BAE8B644B3A073C8FD2853A0 /* PaintModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintModel.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		FC0137675782C5E8B50C9D35 /* PaintPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintPanels.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		B11D4F1CFD473D330D81A991 /* PaintScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintScreen.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		2009B925E3AA8080B9C34B81 /* PaintText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintText.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		ED8198C8EECB9720B47563BD /* PaintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintView.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		7BFEC922E945D1F56D7C1F12 /* Brush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Brush.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		3A5640C66E62F2DD24B1C3D8 /* Fill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Fill.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		36C2A49FFE6CB8F483C7F440 /* Filters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Filters.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		A6F47EAA39FC2F5D5E082082 /* Guides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Guides.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		02D2AD3F4BFBE0EA79D1816F /* PaintDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintDocument.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		CA5B00CABCA3DBA0B3ED18EB /* PaintSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaintSelection.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		169E1676F7775846EF0EC153 /* Painter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Painter.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		EDB1EB3274FF8B5C48E3CD5D /* Png.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Png.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		1C2796FF27C853DF05D8F5EE /* Psd.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Psd.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		18B6C145E4B1B9F5A3AF58C7 /* Raster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Raster.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		76081D667F058E665CB992D9 /* Symmetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Symmetry.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
+		1DDBCFC3E10BE1836548D972 /* Transform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Transform.swift"; sourceTree = "<group>"; }; /* inkpaint-marker */
 		1A00000000000000000000F1 /* Inkpad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkpad.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A00000000000000000000F2 /* InkpadTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InkpadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A00000000000000000000F3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -133,6 +173,41 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		8575F985C9B869DB9158D5C2 /* Paint */ = {
+			isa = PBXGroup; /* inkpaint-marker */
+			children = (
+				9D017D169322CB012E2D5C22 /* Core */,
+				B2904F29976734A25B7C63C4 /* PaintDialogs.swift */,
+				328305F1DF8428A9B646FACA /* PaintExport.swift */,
+				B88BCBA3EBF5CB7469ED5667 /* PaintIcons.swift */,
+				BAE8B644B3A073C8FD2853A0 /* PaintModel.swift */,
+				FC0137675782C5E8B50C9D35 /* PaintPanels.swift */,
+				B11D4F1CFD473D330D81A991 /* PaintScreen.swift */,
+				2009B925E3AA8080B9C34B81 /* PaintText.swift */,
+				ED8198C8EECB9720B47563BD /* PaintView.swift */,
+			);
+			path = "Paint";
+			sourceTree = "<group>";
+		};
+		9D017D169322CB012E2D5C22 /* Core */ = {
+			isa = PBXGroup; /* inkpaint-marker */
+			children = (
+				7BFEC922E945D1F56D7C1F12 /* Brush.swift */,
+				3A5640C66E62F2DD24B1C3D8 /* Fill.swift */,
+				36C2A49FFE6CB8F483C7F440 /* Filters.swift */,
+				A6F47EAA39FC2F5D5E082082 /* Guides.swift */,
+				02D2AD3F4BFBE0EA79D1816F /* PaintDocument.swift */,
+				CA5B00CABCA3DBA0B3ED18EB /* PaintSelection.swift */,
+				169E1676F7775846EF0EC153 /* Painter.swift */,
+				EDB1EB3274FF8B5C48E3CD5D /* Png.swift */,
+				1C2796FF27C853DF05D8F5EE /* Psd.swift */,
+				18B6C145E4B1B9F5A3AF58C7 /* Raster.swift */,
+				76081D667F058E665CB992D9 /* Symmetry.swift */,
+				1DDBCFC3E10BE1836548D972 /* Transform.swift */,
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
 		1A0000000000000000000091 = {
 			isa = PBXGroup;
 			children = (
@@ -223,6 +298,7 @@
 		1A00000000000000000000E1 /* Inkpad */ = {
 			isa = PBXGroup;
 			children = (
+				8575F985C9B869DB9158D5C2 /* Paint */, /* inkpaint-marker */
 				EDF4C5E38CD3D826D35317B3 /* AppModel.swift */,
 				CD9A2E51D15422A50F7122BF /* Assets.xcassets */,
 				58518371A516F97984B06B60 /* Demo.swift */,
@@ -394,6 +470,26 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D1258B56E6A54A9F57F4F098 /* PaintDialogs.swift */, /* inkpaint-marker */
+				60A0D8DBC03E7AE33A7285D7 /* PaintExport.swift */, /* inkpaint-marker */
+				8444AEA3AD1891B4AE549D7D /* PaintIcons.swift */, /* inkpaint-marker */
+				4F65CBD8E8694E8627C50DED /* PaintModel.swift */, /* inkpaint-marker */
+				0526DF90EF2E52640E6A27E7 /* PaintPanels.swift */, /* inkpaint-marker */
+				1138FB719C3C1CF12B580A62 /* PaintScreen.swift */, /* inkpaint-marker */
+				A2AA05F56D7BBB3D542D7740 /* PaintText.swift */, /* inkpaint-marker */
+				6D6CFD3BC2F386883D012B75 /* PaintView.swift */, /* inkpaint-marker */
+				5CD02CECA80CCAE162B589BA /* Brush.swift */, /* inkpaint-marker */
+				89D631C9E29CE3B65960D7D0 /* Fill.swift */, /* inkpaint-marker */
+				FB91C9F9A9802787D47F4673 /* Filters.swift */, /* inkpaint-marker */
+				1BE0D0A51E2D0606918DB463 /* Guides.swift */, /* inkpaint-marker */
+				736923D333F51DE66E2EE751 /* PaintDocument.swift */, /* inkpaint-marker */
+				A4E164CA750813A85A62038E /* PaintSelection.swift */, /* inkpaint-marker */
+				1C2194D7ABE1A397556D0038 /* Painter.swift */, /* inkpaint-marker */
+				4A2EA3555FA24CD55865CA0B /* Png.swift */, /* inkpaint-marker */
+				31156725EE125B8A9F012D30 /* Psd.swift */, /* inkpaint-marker */
+				A7F751BE830BCC4ABB80156F /* Raster.swift */, /* inkpaint-marker */
+				582880C15E61CE74E9AACDE1 /* Symmetry.swift */, /* inkpaint-marker */
+				6A9B61B2F5289DCCD21BEE93 /* Transform.swift */, /* inkpaint-marker */
 				55679106B4DCDC93F38CE1F0 /* AppModel.swift */,
 				CFB686AA3AE3645185C1CA79 /* Demo.swift */,
 				20D676159670BBFCF770787B /* CanvasExtras.swift */,

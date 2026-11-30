@@ -738,7 +738,28 @@ enum LibrarySync {
                 let taken: Bool = try fileLock.withLock {
                     let untouched = localSame && fileSign(path) == stat
                     var replace = untouched && !mineSent   // nothing here that the cloud's version lacks
-                    if !replace {
+                    if !replace, PaintDocument.isPaint(path) || PaintDocument.isPaint(theirs) {
+                        // A painting: merged layer by layer, the same way (see Paint/Core/PaintDocument.swift).
+                        do {
+                            let hereDoc = try PaintDocument.load(path), theirDoc = try PaintDocument.load(theirs)
+                            if untouched {
+                                if paintMerge(theirDoc, hereDoc) == 0 { replace = true } else { try theirDoc.save(to: path) }
+                            } else {
+                                _ = paintMerge(hereDoc, theirDoc)
+                                try hereDoc.save(to: path)
+                            }
+                            if !replace {
+                                try? fm.removeItem(at: theirs)
+                                summary.merged += 1
+                            }
+                        } catch {
+                            let stem = path.deletingPathExtension().lastPathComponent + tr("（云端副本）") + notebookExt
+                            let copy = unique(path.deletingLastPathComponent().appendingPathComponent(stem))
+                            try fm.moveItem(at: theirs, to: copy)
+                            try? Notebook.setID(copy, UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())
+                            summary.conflicts += 1
+                        }
+                    } else if !replace {
                         do {
                             let hereDoc = try Document.load(path), theirDoc = try Document.load(theirs)
                             if untouched {
