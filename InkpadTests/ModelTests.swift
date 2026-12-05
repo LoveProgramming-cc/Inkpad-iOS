@@ -110,6 +110,26 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(try Document.load(url).pages[0].items.count, 6)
     }
 
+    func testDeletedLayerSurvivesLargeHistory() throws {
+        let file = dir.appendingPathComponent("Layers.inkpad")
+        let painting = PaintDocument.create(32, 32)
+        let kept = painting.layers[0], removed = Layer(name: "Removed", z: 2, id: "01")
+        let history = Set((0..<20_000).map { "f\($0)" })
+        painting.setLayers([kept, removed])
+        painting.gone = history
+        try painting.save(to: file)
+        let peer = try PaintDocument.load(file)
+        painting.setLayers([kept])
+        try painting.save()
+        let reopened = try PaintDocument.load(file)
+        paintMerge(reopened, peer)
+        paintMerge(peer, reopened)
+        for copy in [reopened, peer] {
+            XCTAssertEqual(copy.layers.map(\.id), [kept.id])
+            XCTAssertTrue(copy.gone == history.union([removed.id]))
+        }
+    }
+
     func testUndoLeavesTombstones() {
         let doc = Document()
         let page = doc.pages[0]

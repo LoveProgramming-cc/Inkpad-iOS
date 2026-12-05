@@ -1,7 +1,6 @@
 import UIKit
 import CryptoKit
 
-let goneLimit = 20000
 let notebookExt = ".inkpad"
 
 enum Action {
@@ -351,8 +350,8 @@ final class Document {
                     if n > 0 { data.append(UInt8(ascii: ",")) }
                     data.append((it as? Stroke)?.savedJSON(ctx) ?? itemData(it, ctx))
                 }
-                // Tombstones are only needed until every device has seen the removal; cap them.
-                let gone = Array(page.gone.sorted().suffix(goneLimit))
+                // An offline device can still have any removed item, so save every deletion ID.
+                let gone = page.gone.sorted()
                 data.append(Data("],\"gone\":".utf8))
                 data.append((try? JSONSerialization.data(withJSONObject: gone)) ?? Data("[]".utf8))
                 data.append(UInt8(ascii: "}"))
@@ -361,7 +360,7 @@ final class Document {
             blobs.append((page.id, page.blob!.data))
         }
         var meta: [String: Any] = ["format": "inkpad", "version": 3, "pages": list, "id": id,
-                                   "gone": Array(gonePages.sorted().suffix(goneLimit))]
+                                   "gone": gonePages.sorted()]
         if let coverSpec { meta["cover"] = [coverSpec.0, coverSpec.1.list] as [Any] }
         if orderMT != 0 { meta["order_mt"] = orderMT }
         let json = (try? JSONSerialization.data(withJSONObject: meta)) ?? Data()

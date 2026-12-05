@@ -114,6 +114,48 @@ final class SyncTests: XCTestCase {
         return stroke.id
     }
 
+    func testLargeDeletionHistorySurvivesTwoSyncRounds() async throws {
+        let history = Set((0..<20_000).map { "f\($0)" })
+        let note = a.appendingPathComponent("Review.inkpad")
+        let peerNote = b.appendingPathComponent(note.lastPathComponent)
+        let doc = Document()
+        let page = doc.pages[0], removed = Page()
+        let points = [Pt(x: 1, y: 1), Pt(x: 5, y: 5)]
+        let black = Stroke("ball", .black, 1, points), blue = Stroke("ball", RGB(0, 0, 1), 1, points)
+        blue.id = "01"
+        removed.id = "02"
+        doc.addItems(page, [black, blue])
+        doc.perform(.pages(removed: [], added: [(1, removed)]))
+        page.gone = history
+        doc.gonePages = history
+        try doc.save(to: note)
+        try await sync(a)
+        try await sync(b)
+
+        doc.removeItems(page, [blue])
+        doc.perform(.pages(removed: [(1, removed)], added: []))
+        try doc.save()
+        // A bookmark on the stale copy forces an item-by-item merge.
+        let peer = try Document.load(peerNote)
+        peer.pages[0].bookmark = true
+        peer.touch()
+        try peer.save()
+
+        for round in 0..<2 {
+            try await sync(a)
+            let result = try await sync(b)
+            if round == 0 { XCTAssertEqual(result.merged, 1) }
+        }
+        for file in [note, peerNote] {
+            let back = try Document.load(file)
+            XCTAssertEqual(back.pages.map(\.id), [page.id])
+            XCTAssertEqual(back.pages[0].items.map(\.id), [black.id])
+            XCTAssertTrue(back.pages[0].bookmark)
+            XCTAssertTrue(back.pages[0].gone == history.union([blue.id]))
+            XCTAssertTrue(back.gonePages == history.union([removed.id]))
+        }
+    }
+
     func testTwoDevices() async throws {
         let storeA = Store(root: a), storeB = Store(root: b)
         let folder = try storeA.newFolder(storeA.root, "课程")

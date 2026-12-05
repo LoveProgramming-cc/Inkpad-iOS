@@ -276,7 +276,7 @@ final class PaintDocument {
         }
         let rs: [[String: Any]] = refs.map { r in ["id": r.id, "img": ref(r.data) { r.data.data }] }
         var meta: [String: Any] = ["format": PAINT_FORMAT, "version": PAINT_VERSION, "id": id, "w": w, "h": h, "bg": bg, "paper": paper,
-                                   "transparent": transparent, "layers": ls, "refs": rs, "gone": Array(gone.sorted().suffix(20000))]
+                                   "transparent": transparent, "layers": ls, "refs": rs, "gone": gone.sorted()]
         if mt != 0 { meta["mt"] = mt }
         let frozen = layers, fw = w, fh = h
         let paperPx = paperPixel != 0 ? paperPixel : argb(255, 255, 255)
